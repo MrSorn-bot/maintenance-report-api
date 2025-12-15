@@ -1,0 +1,6 @@
+@ReportingMaintenanceIssue_HostAddress = http://localhost:5208
+
+GET {{ReportingMaintenanceIssue_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
