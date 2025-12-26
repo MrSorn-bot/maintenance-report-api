@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using ReportingMaintenanceIssue.Models.Dtos;
+using ReportingMaintenanceIssue.Models.Dtos.AuthDto;
 using ReportingMaintenanceIssue.Service.IService;
 
 namespace ReportingMaintenanceIssue.Controllers

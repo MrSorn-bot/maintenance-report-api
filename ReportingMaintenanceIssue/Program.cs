@@ -1,30 +1,33 @@
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
 using ReportingMaintenanceIssue.Data;
 using ReportingMaintenanceIssue.Models;
 using ReportingMaintenanceIssue.Service;
 using ReportingMaintenanceIssue.Service.IService;
 using System.Text;
-using Microsoft.OpenApi.Models;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
 builder.Services.AddDbContext<ApplicationDbContext>();
+
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddDefaultTokenProviders();
 
-
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+builder.Services.AddScoped<IIssueCategoryService, IssueCategoryService>();
+builder.Services.AddScoped<ILocationService, LocationService>();
 
+builder.Services.AddScoped<IFileUpload, FileUpload>();
 
 builder.Services.Configure<IdentityOptions>(options =>
 {
@@ -53,11 +56,9 @@ builder.Services.AddAuthentication(u =>
         ValidateAudience = false,
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero
-
     };
 });
 #endregion
-
 
 builder.Services.AddSwaggerGen(options =>
 {
@@ -89,18 +90,27 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// 1. ตั้งค่า PathBase (สำคัญมากสำหรับการรันบน Sub-path)
+// แก้บรรทัดนี้ใน Program.cs
+app.UsePathBase("/cs67/reactnative/sorn/ReportingMaintenanceIssue");
+
+// Configure the HTTP request pipeline. 
+app.UseSwagger();
+
+// 2. แก้ไขส่วน SwaggerUI ให้หาไฟล์ JSON เจอ
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    // ใช้ "v1/swagger.json" (Relative Path) เพื่อให้ browser หาไฟล์เจอ
+    // ไม่ว่าจะอยู่ภายใต้ PathBase ไหนก็ตาม
+    c.SwaggerEndpoint("v1/swagger.json", "ReportingMaintenanceIssue API V1");
+});
 
 app.UseHttpsRedirection();
 
+// 3. ย้าย Authentication/Authorization มาไว้หลัง HttpsRedirection (Best Practice)
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

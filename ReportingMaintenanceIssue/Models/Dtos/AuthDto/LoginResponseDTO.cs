@@ -1,4 +1,4 @@
-﻿namespace ReportingMaintenanceIssue.Models.Dtos
+﻿namespace ReportingMaintenanceIssue.Models.Dtos.AuthDto
 {
     public class LoginResponseDTO
     {

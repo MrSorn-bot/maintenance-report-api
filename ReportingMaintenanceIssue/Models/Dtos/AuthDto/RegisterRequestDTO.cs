@@ -1,4 +1,4 @@
-﻿namespace ReportingMaintenanceIssue.Models.Dtos
+﻿namespace ReportingMaintenanceIssue.Models.Dtos.AuthDto
 {
     public class RegisterRequestDTO
     {
@@ -9,3 +9,4 @@
         public string Role { get; set; }
     }
 }
+ 

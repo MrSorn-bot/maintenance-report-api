@@ -1,8 +1,12 @@
-﻿namespace ReportingMaintenanceIssue.Models
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace ReportingMaintenanceIssue.Models
 {
     public class Rating
     {
-        public int RatingId { get; set; }
+        [Key]
+        public int Id { get; set; }
+         
 
         public int IssueId { get; set; }
         public Issue Issue { get; set; }

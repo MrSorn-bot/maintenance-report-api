@@ -1,4 +1,4 @@
-﻿using ReportingMaintenanceIssue.Models.Dtos;
+﻿using ReportingMaintenanceIssue.Models.Dtos.AuthDto;
 
 namespace ReportingMaintenanceIssue.Service.IService
 {

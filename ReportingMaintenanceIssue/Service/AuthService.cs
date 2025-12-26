@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using ReportingMaintenanceIssue.Models;
-using ReportingMaintenanceIssue.Models.Dtos;
+using ReportingMaintenanceIssue.Models.Dtos.AuthDto;
 using ReportingMaintenanceIssue.Service.IService;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
