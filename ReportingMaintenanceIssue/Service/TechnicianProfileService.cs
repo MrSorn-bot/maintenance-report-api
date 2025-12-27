@@ -31,7 +31,10 @@ namespace ReportingMaintenanceIssue.Service
             string? imagePath = null;
 
             if (dto.Image != null)
-                imagePath = await _fileUpload.UploadFile(dto.Image);
+                imagePath = await _fileUpload.UploadFile(
+    dto.Image,
+    SD.TProfileImgPath   // ✅ ตรงนี้แหละ
+);
 
             var profile = ToEntity(dto, imagePath);
 
@@ -55,11 +58,19 @@ namespace ReportingMaintenanceIssue.Service
 
             if (dto.Image != null)
             {
-                if (!string.IsNullOrEmpty(existing.ImagePath))
+                // 🔥 ลบรูปเก่าถ้ามี
+                if (!string.IsNullOrWhiteSpace(existing.ImagePath))
+                {
                     _fileUpload.DeleteFile(existing.ImagePath);
+                }
 
-                newImagePath = await _fileUpload.UploadFile(dto.Image);
+                // 🔥 อัปโหลดรูปใหม่เข้าโฟลเดอร์ TechnicianProfile
+                newImagePath = await _fileUpload.UploadFile(
+                    dto.Image,
+                    SD.TProfileImgPath
+                );
             }
+
 
             MapUpdate(dto, existing, newImagePath);
 
@@ -72,41 +83,74 @@ namespace ReportingMaintenanceIssue.Service
         // ===============================
         public async Task<bool> DeleteAsync(string userId)
         {
-            var profile = await _db.TechnicianProfiles.FindAsync(userId);
-            if (profile == null) return false;
+            var profile = await _db.TechnicianProfiles
+                .FirstOrDefaultAsync(t => t.UserId == userId);
 
-            if (!string.IsNullOrEmpty(profile.ImagePath))
+            if (profile == null)
+                return false;
+
+            // 🔥 ลบรูปก่อน
+            if (!string.IsNullOrWhiteSpace(profile.ImagePath))
+            {
                 _fileUpload.DeleteFile(profile.ImagePath);
+            }
 
             _db.TechnicianProfiles.Remove(profile);
             await _db.SaveChangesAsync();
+
             return true;
         }
+
 
         // ===============================
         // GET BY ID
         // ===============================
-        public async Task<TechnicianProfile?> GetByIdAsync(string userId)
+        public async Task<TechnicianDto?> GetByIdAsync(string userId)
         {
             return await _db.TechnicianProfiles
                 .Include(t => t.User)
-                .FirstOrDefaultAsync(t => t.UserId == userId);
+                .Where(t => t.UserId == userId)
+                .Select(t => new TechnicianDto
+                {
+                    UserId = t.UserId,
+                    FirstName = t.User.FirstName,
+                    LastName = t.User.LastName,
+                    Email = t.User.Email,
+                    Position = t.Position,
+                    Expertise = t.Expertise,
+                    HireDate = t.HireDate,
+                    Shift = t.Shift,
+                    ImagePath = t.ImagePath,
+                    CurrentStatus = t.CurrentStatus
+                })
+                .FirstOrDefaultAsync();
         }
 
         // ===============================
         // GET ALL
         // ===============================
-        public async Task<List<TechnicianProfile>> GetAllAsync()
+        public async Task<List<TechnicianDto>> GetAllAsync()
         {
             return await _db.TechnicianProfiles
                 .Include(t => t.User)
-                .OrderBy(t => t.User.UserName)
+                .Select(t => new TechnicianDto
+                {
+                    UserId = t.UserId,
+                    FirstName = t.User.FirstName,
+                    LastName = t.User.LastName,
+                    Email = t.User.Email,
+                    Position = t.Position,
+                    Expertise = t.Expertise,
+                    HireDate = t.HireDate,
+                    Shift = t.Shift,
+                    ImagePath = t.ImagePath,
+                    CurrentStatus = t.CurrentStatus
+                })
+                .OrderBy(t => t.FirstName)
                 .ToListAsync();
         }
 
-        public static TechnicianProfile ToEntity(
-           TechnicianCreateDto dto,
-           string? imagePath)
+        public static TechnicianProfile ToEntity(TechnicianCreateDto dto,string? imagePath)
         {
             return new TechnicianProfile
             {
@@ -120,10 +164,7 @@ namespace ReportingMaintenanceIssue.Service
             };
         }
 
-        public static void MapUpdate(
-            TechnicianUpdateDto dto,
-            TechnicianProfile entity,
-            string? imagePath)
+        public static void MapUpdate(TechnicianUpdateDto dto,TechnicianProfile entity,string? imagePath)
         {
             entity.Position = dto.Position;
             entity.Expertise = dto.Expertise;
@@ -131,8 +172,11 @@ namespace ReportingMaintenanceIssue.Service
             entity.Shift = dto.Shift;
             entity.CurrentStatus = dto.CurrentStatus;
 
-            if (imagePath != null)
+            if (!string.IsNullOrWhiteSpace(imagePath))
+            {
                 entity.ImagePath = imagePath;
+            }
+
         }
     }
 }

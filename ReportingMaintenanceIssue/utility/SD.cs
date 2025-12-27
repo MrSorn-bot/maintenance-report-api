@@ -5,14 +5,15 @@
         // =========================
         // File / Image
         // =========================
-        public const string ImgPath = "/images/Result";
+        public const string TProfileImgPath = "/images/TechnicianProfile";
+        public const string IssueImgPath = "/images/Issue";
 
         // =========================
         // Roles
         // =========================
-        public const string Role_Admin = "admin";
-        public const string Role_Engineer = "engineer"; // หรือ Technician ตามที่คุยกัน
-        public const string Role_Personnel = "personnel";
+        public const string Role_Admin = "Admin";
+        public const string Role_Engineer = "Engineer"; // หรือ Technician ตามที่คุยกัน
+        public const string Role_Personnel = "Personnel";
 
         // =========================
         // Issue Status (สถานะใบงาน)

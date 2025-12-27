@@ -6,45 +6,59 @@ namespace ReportingMaintenanceIssue.Service
 {
     public class FileUpload : IFileUpload
     {
-        private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IWebHostEnvironment _env;
 
-        public FileUpload(IWebHostEnvironment webHostEnvironment)
+        public FileUpload(IWebHostEnvironment env)
         {
-            _webHostEnvironment = webHostEnvironment;
+            _env = env;
         }
 
-        public async Task<string> UploadFile(IFormFile file)
+        public async Task<string> UploadFile(IFormFile file, string folder)
         {
-            //สร้างชื่อไฟล์
-            var fileExtension = Path.GetExtension(file.FileName);
-            var fileName = Guid.NewGuid().ToString() + fileExtension;
+            if (file == null || file.Length == 0)
+                throw new ArgumentException("File is empty");
 
-            //โฟลเดอร์จัดเก็บ
-            var folderDirectory = $"{_webHostEnvironment.WebRootPath}{SD.ImgPath}";
+            // ถ้า WebRootPath ไม่มี → fallback
+            var webRoot = _env.WebRootPath
+                          ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 
-            if (!Directory.Exists(folderDirectory))
+            // images/technicians
+            var folderPath = Path.Combine(
+            webRoot,
+            folder.TrimStart('/')
+             );
+
+            // 🔥 สร้างโฟลเดอร์ทั้งหมดถ้ายังไม่มี
+            if (!Directory.Exists(folderPath))
             {
-                Directory.CreateDirectory(folderDirectory);
+                Directory.CreateDirectory(folderPath);
             }
 
-            //บันทึกไฟล์ลงดิสก์
-            var filePath = Path.Combine(folderDirectory, fileName);
-            await using FileStream fs = new FileStream(filePath, FileMode.Create);
-            await file.OpenReadStream().CopyToAsync(fs);
+            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+            var fullPath = Path.Combine(folderPath, fileName);
 
-            //ชื่อไฟล์สำหรับบันทึกลง Database
-            var fullPath = $"{SD.ImgPath}/{fileName}";
-            return fullPath;
+            await using var stream = new FileStream(fullPath, FileMode.Create);
+            await file.CopyToAsync(stream);
+
+            // path ที่เก็บลง DB (ใช้กับ frontend)
+            return $"{folder}/{fileName}";
         }
 
         public bool DeleteFile(string filePath)
         {
-            if (File.Exists(_webHostEnvironment.WebRootPath + filePath))
+            var webRoot = _env.WebRootPath
+                          ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+            var fullPath = Path.Combine(webRoot, filePath.TrimStart('/'));
+
+            if (File.Exists(fullPath))
             {
-                File.Delete(_webHostEnvironment.WebRootPath + filePath);
+                File.Delete(fullPath);
                 return true;
             }
+
             return false;
         }
     }
+
 }

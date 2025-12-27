@@ -26,6 +26,8 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IIssueCategoryService, IssueCategoryService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
+builder.Services.AddScoped<ITechnicianProfileService, TechnicianProfileService>();
+builder.Services.AddScoped<IIssueService, IssueService>();
 
 builder.Services.AddScoped<IFileUpload, FileUpload>();
 

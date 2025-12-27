@@ -28,7 +28,8 @@ namespace ReportingMaintenanceIssue.Service
             string? imagePath = null;
 
             if (dto.Image != null)
-                imagePath = await _fileUpload.UploadFile(dto.Image);
+                imagePath = await _fileUpload.UploadFile(dto.Image, SD.IssueImgPath);
+
 
             var issue = new Issue
             {
@@ -109,11 +110,15 @@ namespace ReportingMaintenanceIssue.Service
 
             if (dto.Image != null)
             {
-                if (!string.IsNullOrEmpty(issue.ImagePath))
+                if (!string.IsNullOrWhiteSpace(issue.ImagePath))
                     _fileUpload.DeleteFile(issue.ImagePath);
 
-                issue.ImagePath = await _fileUpload.UploadFile(dto.Image);
+                issue.ImagePath = await _fileUpload.UploadFile(
+                    dto.Image,
+                    SD.IssueImgPath
+                );
             }
+
 
             await _db.SaveChangesAsync();
             return await GetByIdAsync(issue.Id);

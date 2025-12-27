@@ -8,7 +8,7 @@ namespace ReportingMaintenanceIssue.Service.IService
         Task<TechnicianProfile> CreateAsync(TechnicianCreateDto dto);
         Task<TechnicianProfile?> UpdateAsync(TechnicianUpdateDto dto);
         Task<bool> DeleteAsync(string userId);
-        Task<TechnicianProfile?> GetByIdAsync(string userId);
-        Task<List<TechnicianProfile>> GetAllAsync();
+        Task<List<TechnicianDto>> GetAllAsync();
+        Task<TechnicianDto?> GetByIdAsync(string userId);
     }
 }
