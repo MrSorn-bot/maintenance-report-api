@@ -4,6 +4,10 @@
     {
         public string UserId { get; set; }
 
+        public int? DepartmentId { get; set; }
+
+        public string? DepartmentName { get; set; }
+
         public string FirstName { get; set; }   // มาจาก ApplicationUser
         public string LastName { get; set; }   // มาจาก ApplicationUser
 

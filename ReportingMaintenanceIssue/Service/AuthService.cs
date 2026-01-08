@@ -73,17 +73,21 @@ namespace ReportingMaintenanceIssue.Service
             var roles = await _userManager.GetRolesAsync(user);
             var role = roles.FirstOrDefault();
 
-            // ================== 🔐 สร้าง JWT ตรงนี้ ==================
+            // ==================  สร้าง JWT (แก้ไขเพิ่มชื่อ-นามสกุล) ==================
             var tokenHandler = new JwtSecurityTokenHandler();
             var key = Encoding.ASCII.GetBytes(_configuration["ApiSettings:Secret"]);
             var expireDays = Convert.ToDouble(_configuration["ApiSettings:ExpireDays"]);
 
             var claims = new List<Claim>
-                {
-                    new Claim(ClaimTypes.NameIdentifier, user.Id),
-                    new Claim(ClaimTypes.Email, user.Email),
-                    new Claim(ClaimTypes.Role, role ?? "")
-                };
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Role, role ?? ""),
+                
+                // ✅ เพิ่ม 2 บรรทัดนี้ครับ! เพื่อยัดชื่อลงใน Token
+                new Claim("firstName", user.FirstName ?? ""),
+                new Claim("lastName", user.LastName ?? "")
+            };
 
             var tokenDescriptor = new SecurityTokenDescriptor
             {
@@ -107,6 +111,5 @@ namespace ReportingMaintenanceIssue.Service
                 Message = "Login success"
             };
         }
-
     }
 }

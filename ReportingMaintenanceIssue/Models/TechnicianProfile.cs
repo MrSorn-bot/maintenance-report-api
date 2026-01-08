@@ -12,6 +12,9 @@ namespace ReportingMaintenanceIssue.Models
         public ApplicationUser User { get; set; }
 
         // --- ข้อมูลรายละเอียดพนักงาน ---
+        public int? DepartmentId { get; set; }
+        public Department Department { get; set; } // รหัสพนักงาน
+
 
 
         public string Position { get; set; } // ตำแหน่ง เช่น "หัวหน้าช่าง", "ช่างฝึกหัด"
@@ -23,6 +26,8 @@ namespace ReportingMaintenanceIssue.Models
         public string Shift { get; set; } // กะการทำงาน เช่น "08:00-17:00", "Night Shift"
 
         public string? ImagePath { get; set; }
+
+
 
         public string CurrentStatus { get; set; }= "OffDuty";
 

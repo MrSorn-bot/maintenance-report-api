@@ -7,6 +7,7 @@ namespace ReportingMaintenanceIssue.Models.Dtos.TechnicianDto
     {
 
         public string UserId { get; set; }
+        public int? DepartmentId { get; set; }
 
         public string Position { get; set; } // ตำแหน่ง เช่น "หัวหน้าช่าง", "ช่างฝึกหัด"
 

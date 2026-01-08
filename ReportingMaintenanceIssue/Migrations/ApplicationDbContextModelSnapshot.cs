@@ -167,9 +167,6 @@ namespace ReportingMaintenanceIssue.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("DepartmentId")
-                        .HasColumnType("int");
-
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -219,8 +216,6 @@ namespace ReportingMaintenanceIssue.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("DepartmentId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -430,6 +425,9 @@ namespace ReportingMaintenanceIssue.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Expertise")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -449,6 +447,8 @@ namespace ReportingMaintenanceIssue.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("UserId");
+
+                    b.HasIndex("DepartmentId");
 
                     b.ToTable("TechnicianProfiles");
                 });
@@ -502,15 +502,6 @@ namespace ReportingMaintenanceIssue.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("ReportingMaintenanceIssue.Models.ApplicationUser", b =>
-                {
-                    b.HasOne("ReportingMaintenanceIssue.Models.Department", "Department")
-                        .WithMany("Members")
-                        .HasForeignKey("DepartmentId");
-
-                    b.Navigation("Department");
                 });
 
             modelBuilder.Entity("ReportingMaintenanceIssue.Models.Issue", b =>
@@ -598,11 +589,17 @@ namespace ReportingMaintenanceIssue.Migrations
 
             modelBuilder.Entity("ReportingMaintenanceIssue.Models.TechnicianProfile", b =>
                 {
+                    b.HasOne("ReportingMaintenanceIssue.Models.Department", "Department")
+                        .WithMany("Members")
+                        .HasForeignKey("DepartmentId");
+
                     b.HasOne("ReportingMaintenanceIssue.Models.ApplicationUser", "User")
                         .WithOne("TechnicianProfile")
                         .HasForeignKey("ReportingMaintenanceIssue.Models.TechnicianProfile", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Department");
 
                     b.Navigation("User");
                 });

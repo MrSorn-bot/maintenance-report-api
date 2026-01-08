@@ -9,6 +9,8 @@ namespace ReportingMaintenanceIssue.Models.Dtos.TechnicianDto
         [Required]
         public string UserId { get; set; }  // อ้างอิงไปที่ ApplicationUser
 
+        public int? DepartmentId { get; set; }
+
         [Required]
         public string Position { get; set; }
 

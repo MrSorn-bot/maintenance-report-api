@@ -20,6 +20,6 @@ namespace ReportingMaintenanceIssue.Models
         public bool IsActive { get; set; } = true;
 
         public ICollection<IssueCategory> IssueCategories { get; set; }
-        public ICollection<ApplicationUser> Members { get; set; }
+        public ICollection<TechnicianProfile> Members { get; set; }
     }
 }
