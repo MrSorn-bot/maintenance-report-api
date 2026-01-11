@@ -11,9 +11,9 @@
         // =========================
         // Roles
         // =========================
-        public const string Role_Admin = "Admin";
-        public const string Role_Engineer = "Engineer"; // หรือ Technician ตามที่คุยกัน
-        public const string Role_Personnel = "Personnel";
+        public const string Role_Admin = "admin";
+        public const string Role_Engineer = "engineer"; // หรือ Technician ตามที่คุยกัน
+        public const string Role_Personnel = "personnel";
 
         // =========================
         // Issue Status (สถานะใบงาน)

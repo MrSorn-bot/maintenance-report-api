@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using ReportingMaintenanceIssue.Models; // ✅ Import Models
 using ReportingMaintenanceIssue.Models.Dtos.IssueCategoryDto;
 using ReportingMaintenanceIssue.Service.IService;
+using System.Net; // ✅ Import HttpStatusCode
 
 namespace ReportingMaintenanceIssue.Controllers
 {
@@ -9,10 +11,12 @@ namespace ReportingMaintenanceIssue.Controllers
     public class IssueCategoryController : ControllerBase
     {
         private readonly IIssueCategoryService _service;
+        private readonly ApiResponse _response; // ✅ 1. ประกาศตัวแปร
 
         public IssueCategoryController(IIssueCategoryService service)
         {
             _service = service;
+            _response = new ApiResponse(); // ✅ 2. สร้าง instance
         }
 
         // ===============================
@@ -21,8 +25,21 @@ namespace ReportingMaintenanceIssue.Controllers
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var result = await _service.GetAllAsync();
-            return Ok(result);
+            try
+            {
+                var result = await _service.GetAllAsync();
+
+                _response.Result = result;
+                _response.StatusCode = HttpStatusCode.OK;
+                _response.IsSuccess = true;
+                return Ok(_response);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.ErrorMessages = new List<string> { ex.ToString() };
+                return BadRequest(_response);
+            }
         }
 
         // ===============================
@@ -31,11 +48,28 @@ namespace ReportingMaintenanceIssue.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var result = await _service.GetByIdAsync(id);
-            if (result == null)
-                return NotFound(new { message = "ไม่พบหมวดหมู่ปัญหา" });
+            try
+            {
+                var result = await _service.GetByIdAsync(id);
+                if (result == null)
+                {
+                    _response.StatusCode = HttpStatusCode.NotFound;
+                    _response.IsSuccess = false;
+                    _response.ErrorMessages.Add("ไม่พบหมวดหมู่ปัญหา");
+                    return NotFound(_response);
+                }
 
-            return Ok(result);
+                _response.Result = result;
+                _response.StatusCode = HttpStatusCode.OK;
+                _response.IsSuccess = true;
+                return Ok(_response);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.ErrorMessages = new List<string> { ex.ToString() };
+                return BadRequest(_response);
+            }
         }
 
         // ===============================
@@ -44,11 +78,31 @@ namespace ReportingMaintenanceIssue.Controllers
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] IssueCategoryCreateDto dto)
         {
-            if (!ModelState.IsValid)
-                return BadRequest(ModelState);
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    _response.IsSuccess = false;
+                    _response.StatusCode = HttpStatusCode.BadRequest;
+                    _response.Result = ModelState;
+                    return BadRequest(_response);
+                }
 
-            var result = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+                var result = await _service.CreateAsync(dto);
+
+                _response.Result = result;
+                _response.StatusCode = HttpStatusCode.Created;
+                _response.IsSuccess = true;
+
+                // ใช้ Ok(_response) เพื่อคงรูปแบบ Wrapper ไว้ (แม้จะเป็น Created)
+                return Ok(_response);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.ErrorMessages = new List<string> { ex.ToString() };
+                return BadRequest(_response);
+            }
         }
 
         // ===============================
@@ -57,14 +111,36 @@ namespace ReportingMaintenanceIssue.Controllers
         [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(int id, [FromBody] IssueCategoryUpdateDto dto)
         {
-            if (id != dto.Id)
-                return BadRequest(new { message = "ID ไม่ตรงกัน" });
+            try
+            {
+                if (id != dto.Id)
+                {
+                    _response.IsSuccess = false;
+                    _response.StatusCode = HttpStatusCode.BadRequest;
+                    _response.ErrorMessages.Add("ID ไม่ตรงกัน");
+                    return BadRequest(_response);
+                }
 
-            var result = await _service.UpdateAsync(dto);
-            if (result == null)
-                return NotFound(new { message = "ไม่พบหมวดหมู่ปัญหา" });
+                var result = await _service.UpdateAsync(dto);
+                if (result == null)
+                {
+                    _response.StatusCode = HttpStatusCode.NotFound;
+                    _response.IsSuccess = false;
+                    _response.ErrorMessages.Add("ไม่พบหมวดหมู่ปัญหาที่ต้องการแก้ไข");
+                    return NotFound(_response);
+                }
 
-            return Ok(result);
+                _response.Result = result;
+                _response.StatusCode = HttpStatusCode.OK;
+                _response.IsSuccess = true;
+                return Ok(_response);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.ErrorMessages = new List<string> { ex.ToString() };
+                return BadRequest(_response);
+            }
         }
 
         // ===============================
@@ -73,11 +149,29 @@ namespace ReportingMaintenanceIssue.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var success = await _service.DeleteAsync(id);
-            if (!success)
-                return NotFound(new { message = "ไม่พบหมวดหมู่ปัญหา" });
+            try
+            {
+                var success = await _service.DeleteAsync(id);
+                if (!success)
+                {
+                    _response.StatusCode = HttpStatusCode.NotFound;
+                    _response.IsSuccess = false;
+                    _response.ErrorMessages.Add("ไม่พบหมวดหมู่ปัญหาที่ต้องการลบ");
+                    return NotFound(_response);
+                }
 
-            return NoContent();
+                // เปลี่ยนจาก NoContent() เป็น Ok(_response) เพื่อให้ Frontend เช็ค isSuccess ได้
+                _response.StatusCode = HttpStatusCode.OK;
+                _response.IsSuccess = true;
+                _response.Result = "ลบหมวดหมู่ปัญหาเรียบร้อยแล้ว";
+                return Ok(_response);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.ErrorMessages = new List<string> { ex.ToString() };
+                return BadRequest(_response);
+            }
         }
     }
 }

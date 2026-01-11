@@ -35,12 +35,19 @@ namespace ReportingMaintenanceIssue.Service
         public async Task<List<DepartmentDTO>> GetAllAsync()
         {
             return await _db.Departments
-                .Where(d => d.IsActive)
                 .AsNoTracking()
                 .Select(d => MapToDTO(d))
                 .ToListAsync();
         }
 
+        public async Task<List<DepartmentDTO>> GetAllActiveAsync()
+        {
+            return await _db.Departments
+                .Where(d => d.IsActive)
+                .AsNoTracking()
+                .Select(d => MapToDTO(d))
+                .ToListAsync();
+        }
         // GET BY ID
         public async Task<DepartmentDTO?> GetByIdAsync(int id)
         {
