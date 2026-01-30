@@ -28,6 +28,9 @@ builder.Services.AddScoped<IIssueCategoryService, IssueCategoryService>();
 builder.Services.AddScoped<ILocationService, LocationService>();
 builder.Services.AddScoped<ITechnicianProfileService, TechnicianProfileService>();
 builder.Services.AddScoped<IIssueService, IssueService>();
+builder.Services.AddScoped<IRatingService, RatingService>();
+builder.Services.AddScoped<IIssueUpdateService, IssueUpdateService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<IFileUpload, FileUpload>();
 
@@ -110,6 +113,7 @@ app.UseSwaggerUI(c =>
 });
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 // 3. ย้าย Authentication/Authorization มาไว้หลัง HttpsRedirection (Best Practice)
 app.UseAuthentication();

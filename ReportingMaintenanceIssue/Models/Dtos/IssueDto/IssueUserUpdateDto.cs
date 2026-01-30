@@ -19,6 +19,8 @@ namespace ReportingMaintenanceIssue.Models.Dtos.IssueDto
 
         [Required]
         public int LocationId { get; set; }
+        public double? Latitude { get; set; }  // พิกัดจุดเกิดเหตุ (Nullable)
+        public double? Longitude { get; set; } // พิกัดจุดเกิดเหตุ (Nullable)
 
 
         public IFormFile? Image { get; set; } // optional

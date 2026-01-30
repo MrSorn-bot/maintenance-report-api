@@ -29,7 +29,7 @@ namespace ReportingMaintenanceIssue.Data
 
 
 
-
+        public DbSet<ApplicationUser> ApplicationUsers { get; set; }
         public DbSet<Department> Departments { get; set; }
         public DbSet<Issue> Issues { get; set; }
         public DbSet<IssueCategory> IssueCategories { get; set; }

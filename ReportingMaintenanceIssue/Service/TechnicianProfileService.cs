@@ -14,11 +14,19 @@ namespace ReportingMaintenanceIssue.Service
         private readonly IFileUpload _fileUpload;
         private readonly UserManager<ApplicationUser> _userManager;
 
-        public TechnicianProfileService(ApplicationDbContext db, IFileUpload fileUpload, UserManager<ApplicationUser> userManager)
+        // ✅ 1. เพิ่ม RoleManager
+        private readonly RoleManager<IdentityRole> _roleManager;
+
+        public TechnicianProfileService(
+            ApplicationDbContext db,
+            IFileUpload fileUpload,
+            UserManager<ApplicationUser> userManager,
+            RoleManager<IdentityRole> roleManager) // ✅ 2. Inject เข้ามา
         {
             _db = db;
             _fileUpload = fileUpload;
             _userManager = userManager;
+            _roleManager = roleManager; // ✅ 3. Assign ค่า
         }
 
 
@@ -27,13 +35,16 @@ namespace ReportingMaintenanceIssue.Service
         // ===============================
         public async Task<TechnicianProfile> CreateAsync(TechnicianCreateDto dto)
         {
+            // เช็คว่ามี Profile ซ้ำไหม
             if (await _db.TechnicianProfiles.AnyAsync(t => t.UserId == dto.UserId))
                 throw new Exception("Technician profile already exists.");
 
+            // เช็คว่ามี User จริงไหม
             var user = await _userManager.FindByIdAsync(dto.UserId);
             if (user == null)
                 throw new Exception("User not found");
 
+            // อัปโหลดรูปภาพ
             string? imagePath = null;
             if (dto.Image != null)
                 imagePath = await _fileUpload.UploadFile(
@@ -41,19 +52,32 @@ namespace ReportingMaintenanceIssue.Service
                     SD.TProfileImgPath
                 );
 
-            // ส่งข้อมูลไปแปลงเป็น Entity (รวม DepartmentId ด้วย)
+            // แปลง DTO เป็น Entity
             var profile = ToEntity(dto, imagePath);
 
             _db.TechnicianProfiles.Add(profile);
 
-            // 🔥 เปลี่ยน Role → Engineer
+            // =========================================================
+            // 🔥🔥🔥 [จุดที่แก้ Error] จัดการ Role Engineer 🔥🔥🔥
+            // =========================================================
+
+            // 1. เช็คว่ามี Role นี้ใน Database หรือยัง? ถ้าไม่มีให้สร้างใหม่
+            if (!await _roleManager.RoleExistsAsync(SD.Role_Engineer))
+            {
+                await _roleManager.CreateAsync(new IdentityRole(SD.Role_Engineer));
+            }
+
+            // 2. เช็คว่า User คนนี้มี Role หรือยัง ถ้ายังให้เพิ่มเข้าไป
             var roles = await _userManager.GetRolesAsync(user);
 
             if (!roles.Contains(SD.Role_Engineer))
             {
-                await _userManager.RemoveFromRolesAsync(user, roles);
+                // ถ้าต้องการลบ Role เก่าออกให้เปิด Comment บรรทัดล่างนี้
+                // await _userManager.RemoveFromRolesAsync(user, roles); 
+
                 await _userManager.AddToRoleAsync(user, SD.Role_Engineer);
             }
+            // =========================================================
 
             await _db.SaveChangesAsync();
             return profile;
@@ -73,20 +97,20 @@ namespace ReportingMaintenanceIssue.Service
 
             if (dto.Image != null)
             {
-                // 🔥 ลบรูปเก่าถ้ามี
+                // ลบรูปเก่าถ้ามี
                 if (!string.IsNullOrWhiteSpace(existing.ImagePath))
                 {
                     _fileUpload.DeleteFile(existing.ImagePath);
                 }
 
-                // 🔥 อัปโหลดรูปใหม่เข้าโฟลเดอร์ TechnicianProfile
+                // อัปโหลดรูปใหม่
                 newImagePath = await _fileUpload.UploadFile(
                     dto.Image,
                     SD.TProfileImgPath
                 );
             }
 
-            // Map ข้อมูลใหม่ลงไป (รวม DepartmentId ด้วย)
+            // Map ข้อมูลใหม่ลงไป
             MapUpdate(dto, existing, newImagePath);
 
             await _db.SaveChangesAsync();
@@ -104,7 +128,7 @@ namespace ReportingMaintenanceIssue.Service
             if (profile == null)
                 return false;
 
-            // 🔥 ลบรูปก่อน
+            // ลบรูปก่อน
             if (!string.IsNullOrWhiteSpace(profile.ImagePath))
             {
                 _fileUpload.DeleteFile(profile.ImagePath);
@@ -124,7 +148,7 @@ namespace ReportingMaintenanceIssue.Service
         {
             return await _db.TechnicianProfiles
                 .Include(t => t.User)
-                .Include(t => t.Department) // 🔥 [แก้ไข] Join ตารางแผนก
+                .Include(t => t.Department)
                 .Where(t => t.UserId == userId)
                 .Select(t => new TechnicianDto
                 {
@@ -139,7 +163,6 @@ namespace ReportingMaintenanceIssue.Service
                     ImagePath = t.ImagePath,
                     CurrentStatus = t.CurrentStatus,
 
-                    // 🔥 [แก้ไข] Map ข้อมูลแผนก
                     DepartmentId = t.DepartmentId,
                     DepartmentName = t.Department != null ? t.Department.Name : "-"
                 })
@@ -153,7 +176,7 @@ namespace ReportingMaintenanceIssue.Service
         {
             return await _db.TechnicianProfiles
                 .Include(t => t.User)
-                .Include(t => t.Department) // 🔥 [แก้ไข] Join ตารางแผนก
+                .Include(t => t.Department)
                 .Select(t => new TechnicianDto
                 {
                     UserId = t.UserId,
@@ -167,7 +190,6 @@ namespace ReportingMaintenanceIssue.Service
                     ImagePath = t.ImagePath,
                     CurrentStatus = t.CurrentStatus,
 
-                    // 🔥 [แก้ไข] Map ข้อมูลแผนก
                     DepartmentId = t.DepartmentId,
                     DepartmentName = t.Department != null ? t.Department.Name : "-"
                 })
@@ -189,8 +211,6 @@ namespace ReportingMaintenanceIssue.Service
                 Shift = dto.Shift,
                 ImagePath = imagePath,
                 CurrentStatus = SD.TechStatus_OffDuty,
-
-                // 🔥 [แก้ไข] รับค่า DepartmentId
                 DepartmentId = dto.DepartmentId
             };
         }
@@ -205,8 +225,6 @@ namespace ReportingMaintenanceIssue.Service
             entity.HireDate = dto.HireDate;
             entity.Shift = dto.Shift;
             entity.CurrentStatus = dto.CurrentStatus;
-
-            // 🔥 [แก้ไข] อัปเดตค่า DepartmentId
             entity.DepartmentId = dto.DepartmentId;
 
             if (!string.IsNullOrWhiteSpace(imagePath))

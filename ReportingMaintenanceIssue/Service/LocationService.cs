@@ -22,7 +22,10 @@ namespace ReportingMaintenanceIssue.Service
         {
             var location = new Location
             {
-                Name = dto.Name
+                Name = dto.Name,
+                Latitude = dto.Latitude,
+                Longitude = dto.Longitude
+
             };
 
             _db.Locations.Add(location);
@@ -50,12 +53,19 @@ namespace ReportingMaintenanceIssue.Service
         }
 
         // UPDATE
+        // UPDATE
         public async Task<LocationDto?> UpdateAsync(LocationUpdateDto dto)
         {
             var location = await _db.Locations.FindAsync(dto.Id);
             if (location == null) return null;
 
+            // อัปเดตข้อมูลเดิม
             location.Name = dto.Name;
+
+            // ✅ เพิ่มบรรทัดนี้เพื่ออัปเดตพิกัด
+            location.Latitude = dto.Latitude;
+            location.Longitude = dto.Longitude;
+
             await _db.SaveChangesAsync();
 
             return MapToDto(location);
@@ -78,7 +88,11 @@ namespace ReportingMaintenanceIssue.Service
             return new LocationDto
             {
                 Id = l.Id,
-                Name = l.Name
+                Name = l.Name,
+
+                // ✅ เพิ่มการ Map ค่าตรงนี้
+        Latitude = l.Latitude,
+                Longitude = l.Longitude
             };
         }
     }

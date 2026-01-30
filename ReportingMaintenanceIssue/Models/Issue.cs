@@ -29,6 +29,9 @@ namespace ReportingMaintenanceIssue.Models
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
 
+        public double? Latitude { get; set; }  // พิกัดจุดเกิดเหตุ (Nullable)
+        public double? Longitude { get; set; } // พิกัดจุดเกิดเหตุ (Nullable)
+
         public ICollection<IssueUpdate> Updates { get; set; }
         public ICollection<Rating> Ratings { get; set; }
 
