@@ -2,8 +2,9 @@
 using Microsoft.AspNetCore.Mvc;
 using ReportingMaintenanceIssue.Models;
 using ReportingMaintenanceIssue.Models.Dtos.UserDto;
+using ReportingMaintenanceIssue.Models.Dtos.AuthDto; // ✅ เพิ่ม namespace นี้
 using ReportingMaintenanceIssue.Service.IService;
-using ReportingMaintenanceIssue.utility; // แหล่งรวม SD (Static Details)
+using ReportingMaintenanceIssue.utility;
 using System.Net;
 
 namespace ReportingMaintenanceIssue.Controllers
@@ -13,11 +14,14 @@ namespace ReportingMaintenanceIssue.Controllers
     public class UserController : ControllerBase
     {
         private readonly IUserService _userService;
+        private readonly IAuthService _authService; // ✅ 1. เพิ่ม AuthService
         protected ApiResponse _response;
 
-        public UserController(IUserService userService)
+        // ✅ 2. เพิ่ม IAuthService ใน Constructor
+        public UserController(IUserService userService, IAuthService authService)
         {
             _userService = userService;
+            _authService = authService;
             _response = new ApiResponse();
         }
 
@@ -25,7 +29,7 @@ namespace ReportingMaintenanceIssue.Controllers
         // 1. GET ALL USERS (Admin Only)
         // =========================================================
         [HttpGet]
-        [Authorize(Roles = SD.Role_Admin)] // บังคับว่าเป็น Admin เท่านั้น
+        [Authorize(Roles = SD.Role_Admin)]
         public async Task<IActionResult> GetUsers()
         {
             try
@@ -49,7 +53,7 @@ namespace ReportingMaintenanceIssue.Controllers
         // 2. GET USER BY ID
         // =========================================================
         [HttpGet("{userId}")]
-        [Authorize] // ต้อง Login ก่อน
+        [Authorize]
         public async Task<IActionResult> GetUser(string userId)
         {
             try
@@ -77,10 +81,52 @@ namespace ReportingMaintenanceIssue.Controllers
         }
 
         // =========================================================
-        // 3. UPDATE USER (Admin Only - หรือปรับตาม Business Logic)
+        // ✅✅ 3. CREATE USER (Admin Only) - เพิ่มใหม่
+        // =========================================================
+        [HttpPost]
+        [Authorize(Roles = SD.Role_Admin)]
+        public async Task<IActionResult> CreateUser([FromBody] RegisterRequestDTO model)
+        {
+            try
+            {
+                // ตรวจสอบข้อมูลเบื้องต้น
+                if (string.IsNullOrEmpty(model.Email) || string.IsNullOrEmpty(model.Password))
+                {
+                    _response.StatusCode = HttpStatusCode.BadRequest;
+                    _response.IsSuccess = false;
+                    _response.ErrorMessages.Add("Email and Password are required");
+                    return BadRequest(_response);
+                }
+
+                // เรียกใช้ Logic การ Register จาก AuthService
+                var result = await _authService.RegisterAsync(model);
+
+                if (!result)
+                {
+                    _response.StatusCode = HttpStatusCode.BadRequest;
+                    _response.IsSuccess = false;
+                    _response.ErrorMessages.Add("Error while creating user (Email might already exist)");
+                    return BadRequest(_response);
+                }
+
+                _response.StatusCode = HttpStatusCode.Created;
+                _response.IsSuccess = true;
+                _response.Result = "User created successfully";
+                return Ok(_response);
+            }
+            catch (Exception ex)
+            {
+                _response.IsSuccess = false;
+                _response.ErrorMessages = new List<string> { ex.Message };
+                return StatusCode(500, _response);
+            }
+        }
+
+        // =========================================================
+        // 4. UPDATE USER (Admin Only)
         // =========================================================
         [HttpPut("{userId}")]
-        [Authorize(Roles = SD.Role_Admin)] // ให้ Admin แก้ไขข้อมูล/Role ได้
+        [Authorize(Roles = SD.Role_Admin)]
         public async Task<IActionResult> UpdateUser(string userId, [FromBody] UserUpdateDto model)
         {
             try
@@ -116,7 +162,7 @@ namespace ReportingMaintenanceIssue.Controllers
         }
 
         // =========================================================
-        // 4. DELETE USER (Admin Only)
+        // 5. DELETE USER (Admin Only)
         // =========================================================
         [HttpDelete("{userId}")]
         [Authorize(Roles = SD.Role_Admin)]

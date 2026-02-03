@@ -73,7 +73,7 @@ namespace ReportingMaintenanceIssue.Service
             if (!roles.Contains(SD.Role_Engineer))
             {
                 // ถ้าต้องการลบ Role เก่าออกให้เปิด Comment บรรทัดล่างนี้
-                // await _userManager.RemoveFromRolesAsync(user, roles); 
+                await _userManager.RemoveFromRolesAsync(user, roles); 
 
                 await _userManager.AddToRoleAsync(user, SD.Role_Engineer);
             }
