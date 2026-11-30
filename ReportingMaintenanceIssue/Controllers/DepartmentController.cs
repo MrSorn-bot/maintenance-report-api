@@ -10,7 +10,7 @@ namespace ReportingMaintenanceIssue.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = SD.Role_Admin)] // เฉพาะ Admin จัดการแผนกได้
+    [Authorize] // เฉพาะ Admin จัดการแผนกได้
     public class DepartmentController : ControllerBase
     {
         private readonly IDepartmentService _departmentService;

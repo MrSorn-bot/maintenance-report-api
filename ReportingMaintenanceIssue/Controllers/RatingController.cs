@@ -97,5 +97,20 @@ namespace ReportingMaintenanceIssue.Controllers
                 return BadRequest(new { isSuccess = false, message = ex.Message });
             }
         }
+        [HttpGet("Summary")]
+        [Authorize(Roles = SD.Role_Admin)] // จำกัดเฉพาะ Admin เท่านั้น
+        public async Task<IActionResult> GetRatingSummary([FromQuery] DateTime? startDate, [FromQuery] DateTime? endDate)
+        {
+            try
+            {
+                // ✅ ส่ง startDate และ endDate ไปยัง Service เพื่อทำการกรองข้อมูล
+                var result = await _service.GetRatingSummaryAsync(startDate, endDate);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { isSuccess = false, message = ex.Message });
+            }
+        }
     }
 }

@@ -22,6 +22,8 @@
         public string? AssignedToName { get; set; }
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
+        public string? AssignedToDepartment { get; set; }
+        public string? AssignedToExpertise { get; set; }
 
         public string? ImagePath { get; set; }
 

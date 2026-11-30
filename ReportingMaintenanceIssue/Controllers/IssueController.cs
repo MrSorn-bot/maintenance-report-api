@@ -36,6 +36,7 @@ namespace ReportingMaintenanceIssue.Controllers
                 {
                     _response.IsSuccess = false;
                     _response.StatusCode = HttpStatusCode.Unauthorized;
+                    _response.ErrorMessages.Add("Unauthorized: User ID not found.");
                     return Unauthorized(_response);
                 }
 
@@ -44,12 +45,13 @@ namespace ReportingMaintenanceIssue.Controllers
                 _response.Result = result;
                 _response.StatusCode = HttpStatusCode.Created;
                 _response.IsSuccess = true;
-                return Ok(_response);
+                return StatusCode((int)HttpStatusCode.Created, _response);
             }
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
+                _response.StatusCode = HttpStatusCode.BadRequest;
+                _response.ErrorMessages = new List<string> { "Error creating issue: " + ex.Message };
                 return BadRequest(_response);
             }
         }
@@ -63,6 +65,13 @@ namespace ReportingMaintenanceIssue.Controllers
             try
             {
                 var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrEmpty(userId))
+                {
+                    _response.IsSuccess = false;
+                    _response.StatusCode = HttpStatusCode.Unauthorized;
+                    return Unauthorized(_response);
+                }
+
                 var result = await _service.GetMyIssuesAsync(userId);
 
                 _response.Result = result;
@@ -73,15 +82,16 @@ namespace ReportingMaintenanceIssue.Controllers
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
-                return BadRequest(_response);
+                _response.StatusCode = HttpStatusCode.InternalServerError;
+                _response.ErrorMessages = new List<string> { "An error occurred while retrieving issues." };
+                return StatusCode((int)HttpStatusCode.InternalServerError, _response);
             }
         }
 
         // =====================================================
         // ADMIN: GET ALL ISSUES
         // =====================================================
-        [Authorize(Roles = SD.Role_Admin)]
+        [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Engineer)]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -97,8 +107,9 @@ namespace ReportingMaintenanceIssue.Controllers
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
-                return BadRequest(_response);
+                _response.StatusCode = HttpStatusCode.InternalServerError;
+                _response.ErrorMessages = new List<string> { "An error occurred while retrieving issues." };
+                return StatusCode((int)HttpStatusCode.InternalServerError, _response);
             }
         }
 
@@ -115,7 +126,7 @@ namespace ReportingMaintenanceIssue.Controllers
                 {
                     _response.StatusCode = HttpStatusCode.NotFound;
                     _response.IsSuccess = false;
-                    _response.ErrorMessages.Add("ไม่พบข้อมูลใบแจ้งซ่อม");
+                    _response.ErrorMessages.Add("Issue not found.");
                     return NotFound(_response);
                 }
 
@@ -127,8 +138,9 @@ namespace ReportingMaintenanceIssue.Controllers
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
-                return BadRequest(_response);
+                _response.StatusCode = HttpStatusCode.InternalServerError;
+                _response.ErrorMessages = new List<string> { "An error occurred while retrieving the issue." };
+                return StatusCode((int)HttpStatusCode.InternalServerError, _response);
             }
         }
 
@@ -147,7 +159,7 @@ namespace ReportingMaintenanceIssue.Controllers
                 {
                     _response.StatusCode = HttpStatusCode.Forbidden;
                     _response.IsSuccess = false;
-                    _response.ErrorMessages.Add("คุณไม่มีสิทธิ์แก้ไขใบงานนี้ หรือไม่พบใบงาน");
+                    _response.ErrorMessages.Add("You do not have permission to update this issue or issue not found.");
                     return ObjectResultWithCode(HttpStatusCode.Forbidden, _response);
                 }
 
@@ -159,7 +171,8 @@ namespace ReportingMaintenanceIssue.Controllers
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
+                _response.StatusCode = HttpStatusCode.BadRequest;
+                _response.ErrorMessages = new List<string> { "Error updating issue: " + ex.Message };
                 return BadRequest(_response);
             }
         }
@@ -167,7 +180,7 @@ namespace ReportingMaintenanceIssue.Controllers
         // =====================================================
         // ADMIN / TECH: UPDATE STATUS
         // =====================================================
-        [Authorize(Roles = $"{SD.Role_Admin},{SD.Role_Engineer}")]
+        [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Engineer)]
         [HttpPut("status")]
         public async Task<IActionResult> UpdateStatus([FromBody] IssueUpdateStatusDto dto)
         {
@@ -178,7 +191,7 @@ namespace ReportingMaintenanceIssue.Controllers
                 {
                     _response.StatusCode = HttpStatusCode.NotFound;
                     _response.IsSuccess = false;
-                    _response.ErrorMessages.Add("ไม่พบใบงาน หรือสถานะไม่ถูกต้อง");
+                    _response.ErrorMessages.Add("Issue not found or invalid status transition.");
                     return NotFound(_response);
                 }
 
@@ -190,13 +203,14 @@ namespace ReportingMaintenanceIssue.Controllers
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
+                _response.StatusCode = HttpStatusCode.BadRequest;
+                _response.ErrorMessages = new List<string> { ex.Message }; // Safe to return message here as it's validation logic
                 return BadRequest(_response);
             }
         }
 
         // =====================================================
-        // ✅ ADMIN: ASSIGN ISSUE (มอบหมายงาน)
+        // ADMIN: ASSIGN ISSUE (มอบหมายงาน)
         // =====================================================
         [Authorize(Roles = SD.Role_Admin)]
         [HttpPut("assign")]
@@ -205,83 +219,81 @@ namespace ReportingMaintenanceIssue.Controllers
             try
             {
                 var success = await _service.AssignIssueAsync(dto);
-                if (!success)
-                {
-                    _response.IsSuccess = false;
-                    _response.StatusCode = HttpStatusCode.BadRequest;
-                    _response.ErrorMessages.Add("ไม่สามารถมอบหมายงานได้ (ไม่พบใบงาน หรือ Engineer ID ไม่ถูกต้อง)");
-                    return BadRequest(_response);
-                }
+                // Note: Service now throws exceptions for logic errors (not found, invalid technician), which are caught below.
 
+                // If service returns (and doesn't throw), it means success.
                 _response.IsSuccess = true;
                 _response.StatusCode = HttpStatusCode.OK;
-                _response.Result = new { message = "มอบหมายงานเรียบร้อยแล้ว" };
+                _response.Result = new { message = "Issue assigned successfully." };
                 return Ok(_response);
             }
             catch (Exception ex)
             {
+                // Catch logic errors thrown from Service
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
+                _response.StatusCode = HttpStatusCode.BadRequest;
+                _response.ErrorMessages = new List<string> { ex.Message };
                 return BadRequest(_response);
             }
         }
 
         // =====================================================
-        // ✅ DELETE ISSUE (Admin OR Owner)
+        // DELETE ISSUE (Admin OR Owner)
         // =====================================================
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
-                // 1. ดึงข้อมูล User ปัจจุบัน
+                // 1. Get Current User
                 var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 var currentUserRole = User.FindFirstValue(ClaimTypes.Role);
 
-                // 2. ดึงข้อมูลงานที่จะลบ เพื่อตรวจสอบเจ้าของ
+                // 2. Get Issue to check ownership
                 var issue = await _service.GetByIdAsync(id);
                 if (issue == null)
                 {
                     _response.IsSuccess = false;
                     _response.StatusCode = HttpStatusCode.NotFound;
-                    _response.ErrorMessages.Add("ไม่พบใบแจ้งซ่อม");
+                    _response.ErrorMessages.Add("Issue not found.");
                     return NotFound(_response);
                 }
 
-                // 3. ตรวจสอบสิทธิ์: ต้องเป็น Admin หรือเป็น เจ้าของงาน
+                // 3. Check Permissions: Must be Admin OR Owner
                 if (currentUserRole != SD.Role_Admin && issue.UserId != currentUserId)
                 {
                     _response.IsSuccess = false;
                     _response.StatusCode = HttpStatusCode.Forbidden;
-                    _response.ErrorMessages.Add("คุณไม่มีสิทธิ์ลบรายการนี้");
+                    _response.ErrorMessages.Add("You do not have permission to delete this issue.");
                     return ObjectResultWithCode(HttpStatusCode.Forbidden, _response);
                 }
 
-                // 4. สั่งลบ
+                // 4. Delete
                 var success = await _service.DeleteAsync(id);
                 if (!success)
                 {
                     _response.IsSuccess = false;
                     _response.StatusCode = HttpStatusCode.BadRequest;
-                    _response.ErrorMessages.Add("เกิดข้อผิดพลาดในการลบ");
+                    _response.ErrorMessages.Add("Error occurred while deleting the issue.");
                     return BadRequest(_response);
                 }
 
                 _response.IsSuccess = true;
                 _response.StatusCode = HttpStatusCode.OK;
-                _response.Result = new { message = "ลบรายการเรียบร้อยแล้ว" };
+                _response.Result = new { message = "Issue deleted successfully." };
                 return Ok(_response);
             }
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
-                return BadRequest(_response);
+                _response.StatusCode = HttpStatusCode.InternalServerError;
+                _response.ErrorMessages = new List<string> { "An error occurred while deleting." };
+                return StatusCode((int)HttpStatusCode.InternalServerError, _response);
             }
         }
 
         // =====================================================
-        // ✅ CANCEL ISSUE (User ยกเลิก)
+        // CANCEL ISSUE (User Cancel)
         // =====================================================
         [HttpPut("cancel/{id:int}")]
         public async Task<IActionResult> Cancel(int id)
@@ -295,24 +307,25 @@ namespace ReportingMaintenanceIssue.Controllers
                 {
                     _response.IsSuccess = false;
                     _response.StatusCode = HttpStatusCode.BadRequest;
-                    _response.ErrorMessages.Add("ไม่สามารถยกเลิกได้ (คุณไม่ใช่เจ้าของ หรือใบงานไม่พบ)");
+                    _response.ErrorMessages.Add("Cannot cancel issue. You might not be the owner or issue not found.");
                     return BadRequest(_response);
                 }
 
                 _response.IsSuccess = true;
                 _response.StatusCode = HttpStatusCode.OK;
-                _response.Result = new { message = "ยกเลิกรายการเรียบร้อยแล้ว" };
+                _response.Result = new { message = "Issue cancelled successfully." };
                 return Ok(_response);
             }
             catch (Exception ex)
             {
                 _response.IsSuccess = false;
-                _response.ErrorMessages = new List<string> { ex.ToString() };
+                _response.StatusCode = HttpStatusCode.BadRequest;
+                _response.ErrorMessages = new List<string> { "Error cancelling issue: " + ex.Message };
                 return BadRequest(_response);
             }
         }
 
-        // Helper สำหรับ Return StatusCode Custom
+        // Helper for Custom Status Code Object Result
         private IActionResult ObjectResultWithCode(HttpStatusCode code, object value)
         {
             return new ObjectResult(value)

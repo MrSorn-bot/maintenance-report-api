@@ -10,7 +10,7 @@ namespace ReportingMaintenanceIssue.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Roles = SD.Role_Admin)]
+    [Authorize]
     public class TechnicianProfileController : ControllerBase
     {
         private readonly ITechnicianProfileService _service;
